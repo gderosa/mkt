@@ -26,8 +26,23 @@ class OrderBook:
     buy: List[LimitOrder] = []
     sell: List[LimitOrder] = []
 
+    def sort(self):
+        self.buy .sort(key=lambda order: order.price, reverse=True)
+        self.sell.sort(key=lambda order: order.price)
+
+    def add_order(self, order: LimitOrder):
+        if order.trade_type == TradeType.BUY:
+            self.buy.append(order)
+        if order.trade_type == TradeType.SELL:
+            self.sell.append(order)
+        self.sort()
+
+    def fill(self):
+        pass
+
 
 if __name__ == '__main__':
     for t in range(TRADING_ITERATIONS):
         for n in range(TRADERS):
             pass
+
