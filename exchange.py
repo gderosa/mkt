@@ -3,11 +3,7 @@ from typing import List
 from dataclasses import dataclass
 from datetime import datetime
 
-TRADING_ITERATIONS = 10_000
-TRADERS = 100
-BUY_PROB = 0.60
-STARTING_PRICE = 100.00
-SHARES = 100
+INITIAL_PRICE = 100.00
 
 
 class TradeType(Enum):
@@ -22,11 +18,17 @@ class LimitOrder:
     price: float
     timestamp: datetime
 
+    @classmethod
+    def default(cls, trade_type: TradeType):
+        return cls(trade_type, 1, INITIAL_PRICE, datetime.now()) 
+
 
 @dataclass
 class OrderBook:
-    buy: List[LimitOrder] = []
-    sell: List[LimitOrder] = []
+    buy:    List[LimitOrder] = [LimitOrder.default(TradeType.BUY)]
+    sell:   List[LimitOrder] = [LimitOrder.default(TradeType.SELL)]
+    last_price: float = INITIAL_PRICE
+    last_volume: int = 0
 
     def sort(self):
         self.buy .sort(key=lambda order: order.price, reverse=True)
@@ -37,6 +39,14 @@ class OrderBook:
             for k in range(len(l)):
                 if l[k].quantity <= 0:
                     l.pop(k)
+
+    def bid(self):
+        self.sort()
+        return self.buy[0]
+
+    def ask(self):
+        self.sort()
+        return self.sell[0]
 
     def add_order(self, order: LimitOrder):
         order.timestamp = datetime.now()
@@ -62,12 +72,6 @@ class OrderBook:
         self.buy[0].quantity -= volume
         self.sell[0].quantity -= volume
         self.clean()
-                    
-
+        self.last_volume = volume
             
-
-if __name__ == '__main__':
-    for t in range(TRADING_ITERATIONS):
-        for n in range(TRADERS):
-            pass
 
