@@ -1,15 +1,16 @@
 from enum import Enum
 from typing import List
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from random import gauss, random, randint
+from time import sleep
 
 INITIAL_PRICE = 100.00
-REL_SIGMA = 0.1
-PROB_BUY = 0.6
+REL_SIGMA = 0.16
+PROB_BUY = 0.7
 MAX_SHARES_PER_ORDER = 100
-EXPIRY = timedelta(seconds=90)
-MAX_INTERVAL = 2.0
+EXPIRY = timedelta(seconds=600)
+MAX_INTERVAL = 0.3
 
 
 class TradeType(Enum):
@@ -17,22 +18,30 @@ class TradeType(Enum):
     SELL    = -1
 
 
+def default_buy_orders() -> List["LimitOrder"]:
+    return [LimitOrder.default(TradeType.BUY)]
+
+def default_sell_orders() -> List["LimitOrder"]:
+    return [LimitOrder.default(TradeType.SELL)]
+
+
+
 @dataclass
 class LimitOrder:
     trade_type: TradeType
     quantity: int
     price: float
-    timestamp: datetime = datetime.now()
+    timestamp: datetime = field(default_factory=datetime.now)
 
     @classmethod
     def default(cls, trade_type: TradeType):
-        return cls(trade_type, 1, INITIAL_PRICE, datetime.now()) 
+        return cls(trade_type, int(MAX_SHARES_PER_ORDER / 2), INITIAL_PRICE, datetime.now()) 
 
 
 @dataclass
 class OrderBook:
-    buy:    List[LimitOrder] = [LimitOrder.default(TradeType.BUY)]
-    sell:   List[LimitOrder] = [LimitOrder.default(TradeType.SELL)]
+    buy:    List[LimitOrder] = field(default_factory=default_buy_orders)
+    sell:   List[LimitOrder] = field(default_factory=default_sell_orders)
     last_price: float = INITIAL_PRICE
     last_volume: int = 0
 
@@ -40,19 +49,32 @@ class OrderBook:
         self.buy .sort(key=lambda order: order.price, reverse=True)
         self.sell.sort(key=lambda order: order.price)
 
+    @classmethod
+    def clean_orders(cls, orders):
+        return [order for order in orders if order.quantity > 0 and datetime.now() - order.timestamp < EXPIRY ]
+    
     def clean(self):
-        for l in (self.buy, self.sell):
-            for k in range(len(l)):
-                if l[k].quantity <= 0:
-                    l.pop(k)
-
+        self.buy    = OrderBook.clean_orders(self.buy)
+        self.sell   = OrderBook.clean_orders(self.sell)
+        
     def bid(self):
         self.sort()
-        return self.buy[0]
+        try:
+            return self.buy[0]
+        except IndexError:
+            return self.default_order(TradeType.BUY)
 
     def ask(self):
         self.sort()
-        return self.sell[0]
+        try:
+            return self.sell[0]
+        except IndexError:
+            return self.default_order(TradeType.SELL)
+
+    def default_order(self, trade_type):
+        order = LimitOrder.default(trade_type)
+        order.price = self.last_price
+        return order
 
     def add_order(self, order: LimitOrder):
         order.timestamp = datetime.now()
@@ -66,29 +88,42 @@ class OrderBook:
         quantity = randint(1, MAX_SHARES_PER_ORDER)
 
         trade_type = TradeType.BUY
-        price = gauss(self.ask().price, REL_SIGMA)
+        price = gauss(self.ask().price, REL_SIGMA * self.ask().price)
         if random() > PROB_BUY:
-            type = TradeType.SELL
-            price = gauss(self.bid().price, REL_SIGMA)
+            trade_type = TradeType.SELL
+            price = gauss(self.bid().price, REL_SIGMA * self.bid().price)
 
         self.add_order(LimitOrder(trade_type, quantity, price))
 
     def fill_orders(self):
+        # stop recursion if...
         if not self.buy or not self.sell:
             return
         self.sort()
         if self.buy[0].price < self.sell[0].price:
             return
 
+        # price
         if self.buy[0].timestamp > self.sell[0].timestamp:
             self.last_price = self.sell[0].price
         else:
             self.last_price = self.buy[0].price
 
+        # transaction
         volume = min(self.buy[0].quantity, self.sell[0].quantity)
         self.buy[0].quantity -= volume
         self.sell[0].quantity -= volume
         self.clean()
         self.last_volume = volume
+
+        # are there more fillabla orders?
+        self.fill_orders()
             
 
+if __name__ == '__main__':
+    ob = OrderBook()
+    while(True):
+        ob.add_random_order()
+        ob.fill_orders()
+        print(f"last = {ob.last_price} \t ask = {ob.ask().price} \t bid = {ob.bid().price}")
+        sleep(random() * MAX_INTERVAL)
