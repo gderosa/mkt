@@ -1,9 +1,15 @@
 from enum import Enum
 from typing import List
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
+from random import gauss, random, randint
 
 INITIAL_PRICE = 100.00
+REL_SIGMA = 0.1
+PROB_BUY = 0.6
+MAX_SHARES_PER_ORDER = 100
+EXPIRY = timedelta(seconds=90)
+MAX_INTERVAL = 2.0
 
 
 class TradeType(Enum):
@@ -16,7 +22,7 @@ class LimitOrder:
     trade_type: TradeType
     quantity: int
     price: float
-    timestamp: datetime
+    timestamp: datetime = datetime.now()
 
     @classmethod
     def default(cls, trade_type: TradeType):
@@ -55,6 +61,17 @@ class OrderBook:
         if order.trade_type == TradeType.SELL:
             self.sell.append(order)
         self.sort()
+
+    def add_random_order(self):
+        quantity = randint(1, MAX_SHARES_PER_ORDER)
+
+        trade_type = TradeType.BUY
+        price = gauss(self.ask().price, REL_SIGMA)
+        if random() > PROB_BUY:
+            type = TradeType.SELL
+            price = gauss(self.bid().price, REL_SIGMA)
+
+        self.add_order(LimitOrder(trade_type, quantity, price))
 
     def fill_orders(self):
         if not self.buy or not self.sell:
