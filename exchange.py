@@ -6,8 +6,8 @@ from random import gauss, random, randint
 from time import sleep
 
 INITIAL_PRICE = 100.00
-REL_SIGMA = 0.16
-PROB_BUY = 0.7
+REL_SIGMA = 0.08
+PROB_BUY = 0.6
 MAX_SHARES_PER_ORDER = 100
 EXPIRY = timedelta(seconds=600)
 MAX_INTERVAL = 0.3
@@ -72,6 +72,7 @@ class OrderBook:
             return self.default_order(TradeType.SELL)
 
     def default_order(self, trade_type):
+        '''rudimental market maker'''
         order = LimitOrder.default(trade_type)
         order.price = self.last_price
         return order
