@@ -117,7 +117,7 @@ class OrderBook:
         self.clean()
         self.last_volume = volume
 
-        # are there more fillabla orders?
+        # are there more fillable orders?
         self.fill_orders()
             
 
