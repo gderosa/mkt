@@ -145,4 +145,3 @@ if __name__ == '__main__':
         print("BUY:")
         for order in ob.buy:
             print(order)
-            
