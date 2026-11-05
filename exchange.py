@@ -7,9 +7,9 @@ from time import sleep
 
 INITIAL_PRICE = 100.00
 REL_SIGMA = 0.08
-PROB_BUY = 0.6
+PROB_BUY = 0.57
 MAX_SHARES_PER_ORDER = 100
-EXPIRY = timedelta(seconds=600)
+EXPIRY = timedelta(seconds=60)
 MAX_INTERVAL = 0.3
 
 
@@ -23,7 +23,6 @@ def default_buy_orders() -> List["LimitOrder"]:
 
 def default_sell_orders() -> List["LimitOrder"]:
     return [LimitOrder.default(TradeType.SELL)]
-
 
 
 @dataclass
@@ -70,6 +69,15 @@ class OrderBook:
             return self.sell[0]
         except IndexError:
             return self.default_order(TradeType.SELL)
+
+    def bid_price(self):
+        return self.bid().price
+    def ask_price(self):
+        return self.ask().price
+    def bid_depth(self):
+        return len(self.buy)
+    def ask_depth(self):
+        return len(self.sell)
 
     def default_order(self, trade_type):
         '''rudimental market maker'''
@@ -123,8 +131,18 @@ class OrderBook:
 
 if __name__ == '__main__':
     ob = OrderBook()
-    while(True):
-        ob.add_random_order()
-        ob.fill_orders()
-        print(f"last = {ob.last_price} \t ask = {ob.ask().price} ({len(ob.sell)} orders) \t bid = {ob.bid().price} ({len(ob.sell)} orders)")
-        sleep(random() * MAX_INTERVAL)
+    try:
+        while(True):
+            ob.add_random_order()
+            ob.fill_orders()
+            print(f"last = {ob.last_price} \t ask = {ob.ask_price()} ({ob.ask_depth()} orders) \t bid = {ob.bid_price()} ({ob.bid_depth()} orders)")
+            sleep(random() * MAX_INTERVAL)
+    except KeyboardInterrupt:
+        print("\n")
+        print("SELL:")
+        for order in ob.sell:
+            print(order)
+        print("BUY:")
+        for order in ob.buy:
+            print(order)
+            
