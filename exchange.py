@@ -126,5 +126,5 @@ if __name__ == '__main__':
     while(True):
         ob.add_random_order()
         ob.fill_orders()
-        print(f"last = {ob.last_price} \t ask = {ob.ask().price} \t bid = {ob.bid().price}")
+        print(f"last = {ob.last_price} \t ask = {ob.ask().price} ({len(ob.sell)} orders) \t bid = {ob.bid().price} ({len(ob.sell)} orders)")
         sleep(random() * MAX_INTERVAL)
