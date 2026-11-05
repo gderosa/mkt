@@ -6,10 +6,10 @@ from random import gauss, random, randint
 from time import sleep
 
 INITIAL_PRICE = 100.00
-REL_SIGMA = 0.08
-PROB_BUY = 0.57
+REL_SIGMA = 0.080
+PROB_BUY = 0.55
 MAX_SHARES_PER_ORDER = 100
-EXPIRY = timedelta(seconds=60)
+EXPIRY = timedelta(seconds=30)
 MAX_INTERVAL = 0.3
 
 
