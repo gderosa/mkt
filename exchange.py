@@ -4,12 +4,13 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from random import gauss, random, randint
 from time import sleep
+import csv
 
 INITIAL_PRICE = 100.00
-REL_SIGMA = 0.08
+REL_SIGMA = 0.025
 PROB_BUY = 0.515
 MAX_SHARES_PER_ORDER = 100
-MAX_INTERVAL = 0.25
+MAX_INTERVAL = 0.17
 EXPIRY = MAX_INTERVAL * 60
 
 
@@ -139,10 +140,15 @@ class OrderBook:
 
 if __name__ == '__main__':
     ob = OrderBook()
+    with open('prices.csv', 'w', newline='') as price_file:
+        price_writer = csv.writer(price_file)
+        price_writer.writerow(['datetime', 'last_price'])
     try:
         while(True):
             ob.add_random_order()
             ob.fill_orders()
+            with open('prices.csv', 'a', newline='') as price_file:
+                csv.writer(price_file).writerow([datetime.now().isoformat(), ob.last_price])
             print(f"last = {ob.last_price} \t ask = {ob.ask_price()} ({ob.ask_depth()} orders) \t bid = {ob.bid_price()} ({ob.bid_depth()} orders)")
             sleep(random() * MAX_INTERVAL)
     except KeyboardInterrupt:
