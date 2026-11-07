@@ -1,14 +1,17 @@
 import csv
+from collections.abc import Iterable
 from datetime import datetime
 
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
+from matplotlib.artist import Artist
+from matplotlib.ticker import FuncFormatter, NullFormatter
 
 
 def main():
     figure, axis = plt.subplots()
 
-    def refresh(_):
+    def refresh(_frame: object) -> Iterable[Artist]:
         timestamps = []
         prices = []
 
@@ -18,15 +21,15 @@ def main():
                 prices.append(float(row['last_price']))
 
         axis.clear()
-        axis.plot(timestamps, prices)
+        lines = axis.plot(timestamps, prices)
         axis.set_xlabel('Time')
         axis.set_ylabel('Last price')
-        axis.set_yscale('log')
         axis.set_title('Last price over time')
         figure.autofmt_xdate()
         figure.tight_layout()
+        return lines
 
-    animation = FuncAnimation(figure, refresh, interval=5_000, cache_frame_data=False)
+    animation = FuncAnimation(figure, refresh, interval=3_000, cache_frame_data=False)
     refresh(None)
     plt.show()
 
