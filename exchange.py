@@ -6,23 +6,16 @@ from random import gauss, random, randint
 from time import sleep
 
 INITIAL_PRICE = 100.00
-REL_SIGMA = 0.080
-PROB_BUY = 0.55
+REL_SIGMA = 0.08
+PROB_BUY = 0.515
 MAX_SHARES_PER_ORDER = 100
-EXPIRY = timedelta(seconds=30)
-MAX_INTERVAL = 0.3
+MAX_INTERVAL = 0.25
+EXPIRY = MAX_INTERVAL * 60
 
 
 class TradeType(Enum):
     BUY     = +1
     SELL    = -1
-
-
-def default_buy_orders() -> List["LimitOrder"]:
-    return [LimitOrder.default(TradeType.BUY)]
-
-def default_sell_orders() -> List["LimitOrder"]:
-    return [LimitOrder.default(TradeType.SELL)]
 
 
 @dataclass
@@ -34,15 +27,23 @@ class LimitOrder:
 
     @classmethod
     def default(cls, trade_type: TradeType):
-        return cls(trade_type, int(MAX_SHARES_PER_ORDER / 2), INITIAL_PRICE, datetime.now()) 
+        return cls(trade_type, int(MAX_SHARES_PER_ORDER / 2), INITIAL_PRICE, datetime.now())
+
+    @classmethod
+    def default_buy(cls) -> List["LimitOrder"]:
+        return [cls.default(TradeType.BUY)]
+
+    @classmethod
+    def default_sell(cls) -> List["LimitOrder"]:
+        return [cls.default(TradeType.SELL)]
 
 
 @dataclass
 class OrderBook:
-    buy:    List[LimitOrder] = field(default_factory=default_buy_orders)
-    sell:   List[LimitOrder] = field(default_factory=default_sell_orders)
-    last_price: float = INITIAL_PRICE
-    last_volume: int = 0
+    buy:            List[LimitOrder]    = field(default_factory=LimitOrder.default_buy)
+    sell:           List[LimitOrder]    = field(default_factory=LimitOrder.default_sell)
+    last_price:     float               = INITIAL_PRICE
+    last_volume:    int                 = 0
 
     def sort(self):
         self.buy .sort(key=lambda order: order.price, reverse=True)
@@ -50,7 +51,11 @@ class OrderBook:
 
     @classmethod
     def clean_orders(cls, orders):
-        return [order for order in orders if order.quantity > 0 and datetime.now() - order.timestamp < EXPIRY ]
+        return [ order for order in orders
+            if 
+                order.quantity > 0
+            and
+                datetime.now() - order.timestamp < timedelta(seconds=EXPIRY) ]
     
     def clean(self):
         self.buy    = OrderBook.clean_orders(self.buy)
@@ -112,22 +117,25 @@ class OrderBook:
         if self.buy[0].price < self.sell[0].price:
             return
 
-        # price
+        # set price
         if self.buy[0].timestamp > self.sell[0].timestamp:
             self.last_price = self.sell[0].price
         else:
             self.last_price = self.buy[0].price
 
         # transaction
-        volume = min(self.buy[0].quantity, self.sell[0].quantity)
-        self.buy[0].quantity -= volume
-        self.sell[0].quantity -= volume
+        volume = min(
+            self.buy[ 0].quantity, 
+            self.sell[0].quantity
+        )
+        self.buy[0].quantity    -=  volume
+        self.sell[0].quantity   -=  volume
         self.clean()
-        self.last_volume = volume
+        self.last_volume        =   volume
 
-        # are there more fillable orders?
+        # any more fillable orders?
         self.fill_orders()
-            
+
 
 if __name__ == '__main__':
     ob = OrderBook()
